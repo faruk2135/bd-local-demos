@@ -8,8 +8,8 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: pages-v2
+  cancel-in-progress: true
 jobs:
   deploy:
     environment:
@@ -19,8 +19,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - name: Build site from demos.zip
         run: |
           rm -rf _site _extract && mkdir _site _extract
