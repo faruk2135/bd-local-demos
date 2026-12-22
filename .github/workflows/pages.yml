@@ -1,0 +1,44 @@
+name: Deploy demos to Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Build site from demos.zip
+        run: |
+          rm -rf _site _extract && mkdir _site _extract
+          unzip -q demos.zip -d _extract
+          src=_extract
+          while [ "$(find "$src" -mindepth 1 -maxdepth 1 | wc -l)" -eq 1 ] && [ -d "$(find "$src" -mindepth 1 -maxdepth 1)" ]; do src="$(find "$src" -mindepth 1 -maxdepth 1)"; done
+          cp -a "$src"/. _site/
+          rm -rf _site/__MACOSX
+          touch _site/.nojekyll
+          {
+            echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BD Local Demos</title><style>body{font-family:system-ui,sans-serif;max-width:800px;margin:40px auto;padding:0 20px;line-height:1.6}a{font-size:1.1rem}</style></head><body><h1>BD Local Demos</h1><ul>'
+            find _site -name index.html ! -path '_site/index.html' | sort | while read -r f; do d=${f#_site/}; d=${d%/index.html}; echo "<li><a href=\"$d/\">$d</a></li>"; done
+            find _site -mindepth 1 -maxdepth 1 -name '*.html' ! -name index.html | sort | while read -r f; do n=$(basename "$f"); echo "<li><a href=\"$n\">$n</a></li>"; done
+            echo '</ul></body></html>'
+          } > _site/index.html
+          find _site -maxdepth 3 | sort
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
