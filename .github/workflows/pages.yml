@@ -19,13 +19,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Build site from demos.zip
+      - name: Build site from demos.zip and bd-demos-11-30-github-upload.zip
         run: |
-          rm -rf _site _extract && mkdir _site _extract
+          rm -rf _site _extract _extract2 && mkdir _site _extract _extract2
           unzip -q demos.zip -d _extract
           src=_extract
           while [ "$(find "$src" -mindepth 1 -maxdepth 1 | wc -l)" -eq 1 ] && [ -d "$(find "$src" -mindepth 1 -maxdepth 1)" ]; do src="$(find "$src" -mindepth 1 -maxdepth 1)"; done
           cp -a "$src"/. _site/
+          unzip -q bd-demos-11-30-github-upload.zip -d _extract2
+          src2=_extract2
+          while [ "$(find "$src2" -mindepth 1 -maxdepth 1 | wc -l)" -eq 1 ] && [ -d "$(find "$src2" -mindepth 1 -maxdepth 1)" ]; do src2="$(find "$src2" -mindepth 1 -maxdepth 1)"; done
+          if [ ! -d "$src2/demo-11" ]; then d11="$(find "$src2" -type d -name 'demo-11' | head -n 1)"; if [ -n "$d11" ]; then src2="$(dirname "$d11")"; fi; fi
+          rsync -a --exclude 'demo-01' --exclude 'demo-02' --exclude 'demo-03' --exclude 'demo-04' --exclude 'demo-05' --exclude 'demo-06' --exclude 'demo-07' --exclude 'demo-08' --exclude 'demo-09' --exclude 'demo-10' --exclude '__MACOSX' "$src2"/ _site/
           rm -rf _site/__MACOSX
           touch _site/.nojekyll
           {
